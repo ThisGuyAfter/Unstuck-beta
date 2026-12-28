@@ -34,7 +34,7 @@ jobs:
             msg=$(grep -v Compiling build.log | tail -150 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::error title=web build::$msg"; exit 1; }
           cd dist
-          files=$(find . -type f ! -name sw.js | sort | sed "s/.*/'&'/" | paste -sd,)
+          files=$(find . -type f ! -name sw.js ! -name '.*' | sort | sed "s/.*/'&'/" | paste -sd,)
           sed -i "s|__BUILD__|${GITHUB_SHA::8}|; s|__FILES__|'./',$files|" sw.js
       - name: Lint web app
         continue-on-error: true

@@ -1,0 +1,49 @@
+:root{color-scheme:dark;--bg:#0a0e1c;--panel:#141a2e;--line:#2a3354;--ink:#eef1ff;--muted:#9da8c7;--purple:#a78bfa;--cyan:#5fd3ea;--red:#ff9aa5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(60rem 30rem at 80% -10%,#4c3d9a40,transparent),var(--bg);color:var(--ink);font-size:16px;line-height:1.45;min-height:100vh}
+.top{max-width:44rem;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 0}
+.brand{font-weight:800;font-size:1.3rem}.brand b{color:var(--cyan)}
+.app{max-width:44rem;margin:auto;padding:8px 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:1.5rem;margin:14px 0}h2{font-size:1.05rem;margin:18px 0 8px}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--line);background:var(--panel);min-height:44px;padding:8px 14px;max-width:100%}
+button{cursor:pointer}
+button.primary{background:linear-gradient(110deg,var(--purple),var(--cyan));color:#0a0e1c;border:0;font-weight:700}
+button.danger{color:var(--red)}
+button.active{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--purple);flex:none}
+textarea,label input:not([type=checkbox]),label select,#dump,#parts,#rname,#rsteps{width:100%}
+label{display:block;margin:10px 0 4px}
+label.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.card input,.card textarea,.card select,.card button:not(.primary):not(.active){background:var(--bg)}
+.accent{border-color:#5b4bb0}
+.big{font-size:1.2rem;margin:4px 0 12px;overflow-wrap:anywhere}
+.muted,small{color:var(--muted)}small{display:block;font-size:.85rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item.done .grow{text-decoration:line-through;color:var(--muted)}
+.levels{display:grid;gap:8px}.levels button{text-align:left}
+@media (min-width:34rem){.levels{grid-template-columns:repeat(3,1fr)}}
+.steps{padding-left:22px}.steps li{margin:10px 0}.steps small{display:inline-block;margin-right:10px}
+.focus{text-align:center;padding-top:24px}.focus .row{justify-content:center}
+.time{font-size:4rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats div{background:var(--panel);border-radius:14px;padding:12px}.stats b{font-size:1.8rem}
+fieldset{border:1px solid var(--line);border-radius:14px;margin:12px 0}
+.photo img{display:block;width:100%;max-height:18rem;object-fit:contain;border-radius:12px;margin-top:8px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.compare img{width:100%;border-radius:10px}
+nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(5,1fr);background:#0a0e1cf2;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{border:0;background:none;padding:4px 0;font-size:.75rem;color:var(--muted)}nav button span{display:block;font-size:1.2rem}
+nav button.active{color:var(--cyan);box-shadow:none}
+@media (min-width:52rem){nav{inset:auto auto 16px 50%;transform:translateX(-50%);width:32rem;border:1px solid var(--line);border-radius:18px;padding:6px}}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:30rem;margin:auto;background:#252d4a;border:1px solid var(--cyan);border-radius:12px;padding:10px 14px;display:none}
+.toast.show{display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.marked{position:relative;width:fit-content;max-width:100%;margin:10px auto}
+.marked img{display:block;max-width:100%;border-radius:10px}
+.marked span{position:absolute;border:2px solid var(--cyan);border-radius:6px}
+.marked span b{position:absolute;top:0;left:0;background:var(--cyan);color:#0a0e1c;font-size:.75rem;padding:0 5px;border-radius:3px}
+button:disabled{opacity:.6}
+/* Keeps scrolled text from showing behind the phone status bar. */
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top);background:var(--bg);z-index:10}
+nav{background:var(--bg);z-index:5}
