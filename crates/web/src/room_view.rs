@@ -123,7 +123,11 @@ pub fn Room() -> impl IntoView {
         after,
         seen,
         actions,
-let Draft { before, after, seen, actions, show_all, found, status, busy } = app.room;
+        show_all,
+        found,
+        status,
+        busy,
+    } = app.room;
     let history = RwSignal::new(None::<Vec<Session>>);
 
     spawn_local(async move {
@@ -166,7 +170,8 @@ let Draft { before, after, seen, actions, show_all, found, status, busy } = app.
         status.set("Starting\u{2026}".to_string());
         spawn_local(async move {
             let progress = Closure::<dyn FnMut(String)>::new(move |text: String| status.set(text));
-            let result = platform::analyze_photo(&photo, &vision::labels().join("|"), &progress).await;
+            let result =
+                platform::analyze_photo(&photo, &vision::labels().join("|"), &progress).await;
             busy.set(false);
             // Ignore the answer if the photo changed while the model was working.
             if before.get_untracked() != photo {
@@ -198,7 +203,12 @@ let Draft { before, after, seen, actions, show_all, found, status, busy } = app.
             .filter(|s| spotted.iter().all(|f| f.kind != *s))
             .collect();
         let mut list: Vec<(String, bool)> = spotted.iter().map(|f| (f.action(), false)).collect();
-        list.extend(room::plan(&ticked, SupportLevel::Some).0.iter().map(|a| (a.text.to_string(), false)));
+        list.extend(
+            room::plan(&ticked, SupportLevel::Some)
+                .0
+                .iter()
+                .map(|a| (a.text.to_string(), false)),
+        );
         if list.is_empty() {
             app.say("Nothing to plan yet. Analyse a photo or tick what you see.");
         }
