@@ -11,12 +11,13 @@ The live site is still the old web app on `main`.
 - CI builds the web app (published to the `web-preview` branch) and the Windows app.
 
 ## Partial
-- Windows app: builds; never run on a real machine
-- Room reset: no photo analysis; photos are not in backups
+- Windows app: builds and is attached to a private draft release; never run on a real machine
+- Room reset: on-device OWL-ViT detection (about 160 MB first download). Tested in CI on
+  sample photos; hit-and-miss (findings on 1 of 4). Not tested on iPhone. Photos not in backups
 - Step regeneration: by switching support level, not per step
 
 ## Not implemented
-Local AI, SQLite (desktop uses the webview's IndexedDB), shopping lists, reminders,
+AI task breakdown, SQLite (desktop uses the webview's IndexedDB), shopping lists, reminders,
 accessibility audit, iOS Safari and desktop-width testing.
 
 ## Next exact step
