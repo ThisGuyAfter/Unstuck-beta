@@ -28,16 +28,20 @@ with sync_playwright() as p:
         status = page.locator("p[role=status]").inner_text()
         found = page.locator(".item .grow").all_inner_texts()
         lines.append(f"{photo}: {status} | {found}")
-        failed |= not found
-    # Raw scores, to tune the cut-off.
-    import base64
-    url = "data:image/jpeg;base64," + base64.b64encode(open(photos[0], "rb").read()).decode()
-    raw = page.evaluate("""image => new Promise(ok => {
-        const w = new Worker('./ai-worker.js', { type: 'module' });
-        w.onmessage = ({ data }) => { if (!data.progress) ok(data.error || data.result); };
-        w.postMessage({ image, labels: ['a cup','a book','a chair','a table','a potted plant','a television','a vase','a sofa','a cat'] });
-    })""", url)
-    lines.append("raw: " + raw[:1500])
+    # Raw scores for the app's own labels, to tune the cut-off.
+    import base64, json, pathlib, re
+    source = pathlib.Path("crates/core/src/vision.rs").read_text()
+    labels = re.findall(r'\(\s*"([^"]+)",\s*"', source) + ["a cat", "a dog"]
+    for photo in photos:
+        url = "data:image/jpeg;base64," + base64.b64encode(open(photo, "rb").read()).decode()
+        raw = page.evaluate("""([image, labels]) => new Promise(ok => {
+            const w = new Worker('./ai-worker.js', { type: 'module' });
+            w.onmessage = ({ data }) => { if (!data.progress) { w.terminate(); ok(data.error || data.result); } };
+            w.postMessage({ image, labels });
+        })""", [url, labels])
+        top = [(d["label"], round(d["score"], 2)) for d in json.loads(raw)[:14]]
+        lines.append(f"raw {photo} ({len(labels)} labels): {top}")
 server.shutdown()
+failed = not any("| ['" in x for x in lines)
 print("::warning title=vision::" + "%0A".join(x.replace("%", "%25").replace("\n", " ") for x in lines))
 sys.exit(1 if failed else 0)

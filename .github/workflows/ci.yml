@@ -45,9 +45,10 @@ jobs:
         run: |
           pip install -q playwright pillow
           python -m playwright install --with-deps chromium > /dev/null
-          curl -sSfL -o /tmp/room.jpg http://images.cocodataset.org/val2017/000000000139.jpg
-          curl -sSfL -o /tmp/cats.jpg http://images.cocodataset.org/val2017/000000039769.jpg
-          python tests/vision_check.py crates/web/dist /tmp/room.jpg /tmp/cats.jpg
+          for id in 000000000632 000000000776 000000000802 000000037777; do
+            curl -sSfL -o /tmp/$id.jpg http://images.cocodataset.org/val2017/$id.jpg
+          done
+          python tests/vision_check.py crates/web/dist /tmp/0*.jpg
       - uses: actions/upload-artifact@v4
         with:
           name: unstuck-web
