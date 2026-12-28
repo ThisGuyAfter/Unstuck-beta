@@ -106,38 +106,6 @@ pub struct Draft {
 }
 
 #[component]
-fn Photo(label: &'static str, id: &'static str, photo: RwSignal<String>) -> impl IntoView {
-    let app = expect_context::<App>();
-    view! {
-        <div class="photo">
-            <label for=id>{label}</label>
-            <input id=id type="file" accept="image/*" on:change=move |ev| {
-                spawn_local(async move {
-                    match platform::read_image(ev.into()).await {
-                        Ok(v) => { if let Some(url) = v.as_string() { photo.set(url); } }
-                        Err(_) => app.say("That photo could not be read."),
-                    }
-                });
-            }/>
-            {move || (!photo.get().is_empty()).then(|| view! { <img src=photo.get() alt=label/> })}
-        </div>
-    }
-}
-
-/// The session in progress. It lives in `App`, so changing tabs keeps it.
-#[derive(Clone, Copy, Default)]
-pub struct Draft {
-    before: RwSignal<String>,
-    after: RwSignal<String>,
-    seen: RwSignal<Vec<Seen>>,
-    actions: RwSignal<Vec<(String, bool)>>,
-    show_all: RwSignal<bool>,
-    found: RwSignal<Vec<Finding>>,
-    status: RwSignal<String>,
-    busy: RwSignal<bool>,
-}
-
-#[component]
 pub fn Room() -> impl IntoView {
     let app = expect_context::<App>();
     let Draft {
