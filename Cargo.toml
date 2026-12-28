@@ -1,6 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/cli"]
+members = ["crates/core", "crates/cli", "crates/web"]
+default-members = ["crates/core", "crates/cli"]
+# The desktop shell has its own lock file and needs a system webview.
+exclude = ["crates/desktop"]
 
 [workspace.package]
 version = "0.4.0"
@@ -10,3 +13,8 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1

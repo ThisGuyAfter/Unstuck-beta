@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Unstuck",
+  "version": "0.4.0",
+  "identifier": "com.unstuck.beta",
+  "build": { "frontendDist": "../web/dist" },
+  "app": {
+    "windows": [{ "title": "Unstuck", "width": 1000, "height": 760, "minWidth": 360, "minHeight": 560 }],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": { "active": true, "targets": ["nsis"], "icon": ["icons/icon.png", "icons/icon.ico"] }
+}

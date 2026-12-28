@@ -1,0 +1,8 @@
+/target
+*.tmp
+*.bak
+unstuck-data.json
+dist/
+crates/desktop/gen/
+crates/desktop/target/
+build.log

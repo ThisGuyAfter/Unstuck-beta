@@ -1,0 +1,16 @@
+[package]
+name = "unstuck-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "unstuck"
+path = "src/main.rs"
+
+[dependencies]
+unstuck-core = { path = "../core" }
+
+[lints]
+workspace = true
