@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1c">
+<title>Unstuck</title>
+
+<script type="module">
+import init, * as bindings from './unstuck-web-0aac00871edd4af2.js';
+
+window.wasmBindings = bindings;
+
+let wasm;
+try {
+
+    wasm = await init({ module_or_path: './unstuck-web-c9934ba99015f502_bg.wasm' });
+} catch (error) {
+    dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
+    throw error;
+}
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+<link rel="stylesheet" href="./style-6b5454c578a56da6.css" integrity="sha384-moIxkk/uO0Nu5vPL5XvPriiufKLjHjOvLmTAukyaSQuaDzP+dV9nXkfA30GEWPEC"/>
+
+
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="modulepreload" href="./unstuck-web-0aac00871edd4af2.js" crossorigin="anonymous" integrity="sha384-MSDj7F/7mpF3vGgEn0pumbBOPKP16LOVsU++4YaIFRkdpy26eM5Y8eSeJi5C2xRm"><link rel="modulepreload" href="./snippets/unstuck-web-9c2bb9eac0218b06/inline0.js" crossorigin="anonymous" integrity="sha384-TYc6NQ+PoW9lwL1d9I9vrLDmZBafQ8ZLOGPe/fR6zywLXVrg/H6BIfIhuRmpvBkv"><link rel="preload" href="./unstuck-web-c9934ba99015f502_bg.wasm" crossorigin="anonymous" integrity="sha384-xr774pAfY/dWt0z3QItBQvmrQAb5ot5Xxh6CXLV3dvqdBg6A2if1oDtMcJ49wqYe" as="fetch" type="application/wasm"></head>
+<body><noscript>Unstuck needs JavaScript and WebAssembly.</noscript></body>
+</html>
