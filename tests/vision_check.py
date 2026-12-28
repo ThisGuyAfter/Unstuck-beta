@@ -29,6 +29,15 @@ with sync_playwright() as p:
         found = page.locator(".item .grow").all_inner_texts()
         lines.append(f"{photo}: {status} | {found}")
         failed |= not found
+    # Raw scores, to tune the cut-off.
+    import base64
+    url = "data:image/jpeg;base64," + base64.b64encode(open(photos[0], "rb").read()).decode()
+    raw = page.evaluate("""image => new Promise(ok => {
+        const w = new Worker('./ai-worker.js', { type: 'module' });
+        w.onmessage = ({ data }) => { if (!data.progress) ok(data.error || data.result); };
+        w.postMessage({ image, labels: ['a cup','a book','a chair','a table','a potted plant','a television','a vase','a sofa','a cat'] });
+    })""", url)
+    lines.append("raw: " + raw[:1500])
 server.shutdown()
 print("::warning title=vision::" + "%0A".join(x.replace("%", "%25").replace("\n", " ") for x in lines))
 sys.exit(1 if failed else 0)
