@@ -1,0 +1,34 @@
+"""Runs the built app in Chromium and analyses real photos with the real model."""
+import functools, http.server, sys, threading
+from playwright.sync_api import sync_playwright
+
+dist, photos = sys.argv[1], sys.argv[2:]
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=dist)
+handler.func.log_message = lambda *a: None
+handler.func.extensions_map[".wasm"] = "application/wasm"
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 8767), handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+
+lines, failed = [], False
+with sync_playwright() as p:
+    page = p.chromium.launch().new_page()
+    page.on("pageerror", lambda e: lines.append(f"page error: {e}"))
+    page.goto("http://127.0.0.1:8767/")
+    page.locator("nav button", has_text="Room").click()
+    for photo in photos:
+        page.set_input_files("#before", photo)
+        page.get_by_role("button", name="Find things in this photo").click()
+        try:
+            page.wait_for_function(
+                "() => /what it looks like|could not/.test(document.querySelector('[role=status]:not(.toast)').textContent)",
+                timeout=420_000,
+            )
+        except Exception as e:
+            lines.append(f"timed out: {e}")
+        status = page.locator("p[role=status]").inner_text()
+        found = page.locator(".item .grow").all_inner_texts()
+        lines.append(f"{photo}: {status} | {found}")
+        failed |= not found
+server.shutdown()
+print("::warning title=vision::" + "%0A".join(x.replace("%", "%25").replace("\n", " ") for x in lines))
+sys.exit(1 if failed else 0)

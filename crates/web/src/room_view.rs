@@ -1,4 +1,4 @@
-//! Room Reset. There is no vision model yet: the person ticks what they see.
+//! Room Reset. A local vision model looks for objects; the person corrects it.
 
 use crate::{platform, today, App};
 use leptos::prelude::*;
@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 use unstuck_core::json::{self, Value};
 use unstuck_core::model::SupportLevel;
 use unstuck_core::room::{self, Seen};
+use unstuck_core::vision::{self, Finding};
+use wasm_bindgen::closure::Closure;
 
 const CHOICES: [(Seen, &str); 7] = [
     (Seen::Rubbish, "Rubbish"),
@@ -108,6 +110,9 @@ pub struct Draft {
     seen: RwSignal<Vec<Seen>>,
     actions: RwSignal<Vec<(String, bool)>>,
     show_all: RwSignal<bool>,
+    found: RwSignal<Vec<Finding>>,
+    status: RwSignal<String>,
+    busy: RwSignal<bool>,
 }
 
 #[component]
@@ -118,8 +123,7 @@ pub fn Room() -> impl IntoView {
         after,
         seen,
         actions,
-        show_all,
-    } = app.room;
+let Draft { before, after, seen, actions, show_all, found, status, busy } = app.room;
     let history = RwSignal::new(None::<Vec<Session>>);
 
     spawn_local(async move {
@@ -142,12 +146,63 @@ pub fn Room() -> impl IntoView {
         }
     };
 
-    let build = move |_| {
-        let (list, _) = room::plan(&seen.get_untracked(), SupportLevel::Some);
-        if list.is_empty() {
-            app.say("Tick at least one thing you can see.");
+    // A new or changed photo makes earlier findings meaningless.
+    let analysed = StoredValue::new(before.get_untracked());
+    Effect::new(move |_| {
+        let photo = before.get();
+        if photo != analysed.get_value() {
+            analysed.set_value(photo);
+            found.set(Vec::new());
+            actions.set(Vec::new());
+            status.set(String::new());
         }
-        actions.set(list.iter().map(|a| (a.text.to_string(), false)).collect());
+    });
+    let analyse = move |_| {
+        let photo = before.get_untracked();
+        if photo.is_empty() || busy.get_untracked() {
+            return;
+        }
+        busy.set(true);
+        status.set("Starting\u{2026}".to_string());
+        spawn_local(async move {
+            let progress = Closure::<dyn FnMut(String)>::new(move |text: String| status.set(text));
+            let result = platform::analyze_photo(&photo, &vision::labels().join("|"), &progress).await;
+            busy.set(false);
+            // Ignore the answer if the photo changed while the model was working.
+            if before.get_untracked() != photo {
+                return;
+            }
+            match result.ok().and_then(|v| v.as_string()).and_then(|t| vision::parse(&t).ok()) {
+                Some(detections) => {
+                    let list = vision::findings(&detections);
+                    status.set(if list.is_empty() {
+                        "I could not pick anything out. Try a brighter photo, or tick things below.".to_string()
+                    } else {
+                        "Here is what it looks like. It can be wrong, so remove anything that is not there.".to_string()
+                    });
+                    found.set(list);
+                }
+                None => status.set(
+                    "The model could not run. The first use needs internet. You can still tick things below.".to_string(),
+                ),
+            }
+        });
+    };
+
+    let build = move |_| {
+        let spotted = found.get_untracked();
+        // Ticks cover what the model missed; kinds it found already have an action.
+        let ticked: Vec<Seen> = seen
+            .get_untracked()
+            .into_iter()
+            .filter(|s| spotted.iter().all(|f| f.kind != *s))
+            .collect();
+        let mut list: Vec<(String, bool)> = spotted.iter().map(|f| (f.action(), false)).collect();
+        list.extend(room::plan(&ticked, SupportLevel::Some).0.iter().map(|a| (a.text.to_string(), false)));
+        if list.is_empty() {
+            app.say("Nothing to plan yet. Analyse a photo or tick what you see.");
+        }
+        actions.set(list);
         show_all.set(app.data.with_untracked(|d| d.support != SupportLevel::Lots));
     };
     let save = move |_| {
@@ -174,15 +229,45 @@ pub fn Room() -> impl IntoView {
         after.set(String::new());
         actions.set(Vec::new());
         seen.set(Vec::new());
+        found.set(Vec::new());
+        status.set(String::new());
         app.say("Session saved.");
     };
 
     view! {
         <h1>"Room reset"</h1>
-        <p class="muted">"Photos stay on this device. The app does not analyse them yet, so tell it what you see."</p>
+        <p class="muted">"Your photo is analysed on this device and is never uploaded."</p>
         <Photo label="Before photo (optional)" id="before" photo=before/>
+        {move || (!before.get().is_empty()).then(|| view! {
+            <button class="primary" disabled=move || busy.get() on:click=analyse>
+                {move || if busy.get() { "Working\u{2026}" } else { "Find things in this photo" }}
+            </button>
+            <small>"First use downloads about 160 MB from Hugging Face and jsDelivr. Use Wi-Fi."</small>
+        })}
+        <p role="status">{move || status.get()}</p>
+        {move || (!found.get().is_empty()).then(|| view! {
+            <div class="marked">
+                <img src=before.get() alt="Your photo with the found items outlined"/>
+                {found.get().iter().enumerate().flat_map(|(n, f)| f.items.iter().map(move |d| view! {
+                    <span style=format!(
+                        "left:{}%;top:{}%;width:{}%;height:{}%",
+                        d.x0 * 100.0, d.y0 * 100.0, (d.x1 - d.x0) * 100.0, (d.y1 - d.y0) * 100.0
+                    )><b>{n + 1}</b></span>
+                }).collect::<Vec<_>>()).collect_view()}
+            </div>
+            {found.get().into_iter().enumerate().map(|(n, f)| view! {
+                <div class="item">
+                    <b>{n + 1}</b>
+                    <div class="grow">{f.action()}</div>
+                    <button aria-label="Not there" on:click=move |_| {
+                        found.update(|list| { list.remove(n); });
+                        actions.set(Vec::new());
+                    }>"\u{d7}"</button>
+                </div>
+            }).collect_view()}
+        })}
         <fieldset>
-            <legend>"What can you see?"</legend>
+            <legend>"Anything else you can see?"</legend>
             {CHOICES.into_iter().map(|(kind, name)| view! {
                 <label class="check">
                     <input type="checkbox" prop:checked=move || seen.with(|s| s.contains(&kind))

@@ -58,6 +58,19 @@ export async function readImage(ev) {
     return c.toDataURL('image/jpeg', 0.8);
   } finally { URL.revokeObjectURL(url); ev.target.value = ''; }
 }
+export function analyzePhoto(image, labels, onProgress) {
+  return new Promise((ok, no) => {
+    const w = new Worker('./ai-worker.js', { type: 'module' });
+    const end = (f, v) => { w.terminate(); f(v); };
+    w.onmessage = ({ data }) => {
+      if (data.progress) onProgress(data.progress);
+      else if (data.error) end(no, data.error);
+      else end(ok, data.result);
+    };
+    w.onerror = () => end(no, 'The vision model could not start.');
+    w.postMessage({ image, labels: labels.split('|') });
+  });
+}
 export function ask(message) { return window.confirm(message); }
 export function toTop() { window.scrollTo(0, 0); }
 export function registerWorker() {
@@ -82,6 +95,12 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = readImage)]
     pub async fn read_image(ev: JsValue) -> Result<JsValue, JsValue>;
     pub fn ask(message: &str) -> bool;
+    #[wasm_bindgen(catch, js_name = analyzePhoto)]
+    pub async fn analyze_photo(
+        image: &str,
+        labels: &str,
+        on_progress: &Closure<dyn FnMut(String)>,
+    ) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_name = toTop)]
     pub fn to_top();
     #[wasm_bindgen(js_name = registerWorker)]
