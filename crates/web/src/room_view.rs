@@ -1,24 +1,14 @@
-//! Room Reset. A local vision model looks for objects; the person corrects it.
+//! Room Reset: one kind of thing at a time. A local vision model can add hints
+//! from a photo, but the reset never depends on it.
 
 use crate::{platform, today, App};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use std::collections::BTreeMap;
 use unstuck_core::json::{self, Value};
-use unstuck_core::model::SupportLevel;
-use unstuck_core::room::{self, Seen};
+use unstuck_core::room::PASSES;
 use unstuck_core::vision::{self, Finding};
 use wasm_bindgen::closure::Closure;
-
-const CHOICES: [(Seen, &str); 7] = [
-    (Seen::Rubbish, "Rubbish"),
-    (Seen::Dishes, "Cups or dishes"),
-    (Seen::Clothes, "Loose clothes"),
-    (Seen::Papers, "Loose papers"),
-    (Seen::OutOfPlace, "Things from other rooms"),
-    (Seen::Bedding, "Messy bedding or blankets"),
-    (Seen::Surface, "A cluttered surface"),
-];
 
 #[derive(Clone, Default, PartialEq)]
 struct Session {
@@ -107,6 +97,38 @@ fn Photo(label: &'static str, id: &'static str, photo: RwSignal<String>) -> impl
 pub struct Draft {
     before: RwSignal<String>,
     after: RwSignal<String>,
+    /// Which pass is showing, once the reset has started.
+    step: RwSignal<Option<usize>>,
+    done: RwSignal<Vec<(String, bool)>>,
+    found: RwSignal<Vec<Finding>>,
+    status: RwSignal<String>,
+    busy: RwSignal<bool>,
+}
+
+#[component]
+fn Photo(label: &'static str, id: &'static str, photo: RwSignal<String>) -> impl IntoView {
+    let app = expect_context::<App>();
+    view! {
+        <div class="photo">
+            <label for=id>{label}</label>
+            <input id=id type="file" accept="image/*" on:change=move |ev| {
+                spawn_local(async move {
+                    match platform::read_image(ev.into()).await {
+                        Ok(v) => { if let Some(url) = v.as_string() { photo.set(url); } }
+                        Err(_) => app.say("That photo could not be read."),
+                    }
+                });
+            }/>
+            {move || (!photo.get().is_empty()).then(|| view! { <img src=photo.get() alt=label/> })}
+        </div>
+    }
+}
+
+/// The session in progress. It lives in `App`, so changing tabs keeps it.
+#[derive(Clone, Copy, Default)]
+pub struct Draft {
+    before: RwSignal<String>,
+    after: RwSignal<String>,
     seen: RwSignal<Vec<Seen>>,
     actions: RwSignal<Vec<(String, bool)>>,
     show_all: RwSignal<bool>,
@@ -121,9 +143,8 @@ pub fn Room() -> impl IntoView {
     let Draft {
         before,
         after,
-        seen,
-        actions,
-        show_all,
+        step,
+        done,
         found,
         status,
         busy,
@@ -150,70 +171,59 @@ pub fn Room() -> impl IntoView {
         }
     };
 
-    // A new or changed photo makes earlier findings meaningless.
+    // Analysis starts by itself, so there is no extra button or decision.
     let analysed = StoredValue::new(before.get_untracked());
     Effect::new(move |_| {
         let photo = before.get();
-        if photo != analysed.get_value() {
-            analysed.set_value(photo);
-            found.set(Vec::new());
-            actions.set(Vec::new());
-            status.set(String::new());
+        if photo == analysed.get_value() {
+            return;
         }
-    });
-    let analyse = move |_| {
-        let photo = before.get_untracked();
-        if photo.is_empty() || busy.get_untracked() {
+        analysed.set_value(photo.clone());
+        found.set(Vec::new());
+        status.set(String::new());
+        if photo.is_empty() {
             return;
         }
         busy.set(true);
-        status.set("Starting\u{2026}".to_string());
+        status.set("Looking at your photo. You can start without waiting.".to_string());
         spawn_local(async move {
             let progress = Closure::<dyn FnMut(String)>::new(move |text: String| status.set(text));
             let result =
                 platform::analyze_photo(&photo, &vision::labels().join("|"), &progress).await;
-            busy.set(false);
             // Ignore the answer if the photo changed while the model was working.
             if before.get_untracked() != photo {
                 return;
             }
-            match result.ok().and_then(|v| v.as_string()).and_then(|t| vision::parse(&t).ok()) {
+            busy.set(false);
+            match result
+                .ok()
+                .and_then(|v| v.as_string())
+                .and_then(|t| vision::parse(&t).ok())
+            {
                 Some(detections) => {
-                    let list = vision::findings(&detections);
-                    status.set(if list.is_empty() {
-                        "I could not pick anything out. Try a brighter photo, or tick things below.".to_string()
-                    } else {
-                        "Here is what it looks like. It can be wrong, so remove anything that is not there.".to_string()
-                    });
-                    found.set(list);
+                    found.set(vision::findings(&detections));
+                    status.set(
+                        "Photo checked. Hints appear on the steps they belong to.".to_string(),
+                    );
                 }
-                None => status.set(
-                    "The model could not run. The first use needs internet. You can still tick things below.".to_string(),
-                ),
+                None => status
+                    .set("The photo could not be checked. The reset works without it.".to_string()),
             }
         });
-    };
+    });
 
-    let build = move |_| {
-        let spotted = found.get_untracked();
-        // Ticks cover what the model missed; kinds it found already have an action.
-        let ticked: Vec<Seen> = seen
-            .get_untracked()
-            .into_iter()
-            .filter(|s| spotted.iter().all(|f| f.kind != *s))
-            .collect();
-        let mut list: Vec<(String, bool)> = spotted.iter().map(|f| (f.action(), false)).collect();
-        list.extend(
-            room::plan(&ticked, SupportLevel::Some)
-                .0
-                .iter()
-                .map(|a| (a.text.to_string(), false)),
-        );
-        if list.is_empty() {
-            app.say("Nothing to plan yet. Analyse a photo or tick what you see.");
+    let record = move |i: usize, did: Option<bool>| {
+        if let Some(did) = did {
+            done.update(|d| d.push((PASSES[i].1.to_string(), did)));
         }
-        actions.set(list);
-        show_all.set(app.data.with_untracked(|d| d.support != SupportLevel::Lots));
+        step.set(Some(i + 1));
+        platform::to_top();
+    };
+    let clear = move || {
+        before.set(String::new());
+        after.set(String::new());
+        step.set(None);
+        done.set(Vec::new());
     };
     let save = move |_| {
         if history.with_untracked(Option::is_none) {
@@ -228,92 +238,60 @@ pub fn Room() -> impl IntoView {
                         date: today().iso(),
                         before: before.get_untracked(),
                         after: after.get_untracked(),
-                        actions: actions.get_untracked(),
+                        actions: done.get_untracked(),
                     },
                 );
                 h.truncate(12);
             }
         });
         persist();
-        before.set(String::new());
-        after.set(String::new());
-        actions.set(Vec::new());
-        seen.set(Vec::new());
-        found.set(Vec::new());
-        status.set(String::new());
+        clear();
         app.say("Session saved.");
     };
 
     view! {
         <h1>"Room reset"</h1>
-        <p class="muted">"Your photo is analysed on this device and is never uploaded."</p>
-        <Photo label="Before photo (optional)" id="before" photo=before/>
-        {move || (!before.get().is_empty()).then(|| view! {
-            <button class="primary" disabled=move || busy.get() on:click=analyse>
-                {move || if busy.get() { "Working\u{2026}" } else { "Find things in this photo" }}
-            </button>
-            <small>"First use downloads about 160 MB from Hugging Face and jsDelivr. Use Wi-Fi."</small>
-        })}
-        <p role="status">{move || status.get()}</p>
-        {move || (!found.get().is_empty()).then(|| view! {
-            <div class="marked">
-                <img src=before.get() alt="Your photo with the found items outlined"/>
-                {found.get().iter().enumerate().flat_map(|(n, f)| f.items.iter().map(move |d| view! {
-                    <span style=format!(
-                        "left:{}%;top:{}%;width:{}%;height:{}%",
-                        d.x0 * 100.0, d.y0 * 100.0, (d.x1 - d.x0) * 100.0, (d.y1 - d.y0) * 100.0
-                    )><b>{n + 1}</b></span>
-                }).collect::<Vec<_>>()).collect_view()}
-            </div>
-            {found.get().into_iter().enumerate().map(|(n, f)| view! {
-                <div class="item">
-                    <b>{n + 1}</b>
-                    <div class="grow">{f.action()}</div>
-                    <button aria-label="Not there" on:click=move |_| {
-                        found.update(|list| { list.remove(n); });
-                        actions.set(Vec::new());
-                    }>"\u{d7}"</button>
-                </div>
-            }).collect_view()}
-        })}
-        <fieldset>
-            <legend>"Anything else you can see?"</legend>
-            {CHOICES.into_iter().map(|(kind, name)| view! {
-                <label class="check">
-                    <input type="checkbox" prop:checked=move || seen.with(|s| s.contains(&kind))
-                        on:change=move |ev| {
-                            let on = event_target_checked(&ev);
-                            seen.update(|s| { s.retain(|x| *x != kind); if on { s.push(kind); } });
-                        }/>
-                    {name}
-                </label>
-            }).collect_view()}
-        </fieldset>
-        <button class="primary" on:click=build>"Make my plan"</button>
-        {move || {
-            let list = actions.get();
-            if list.is_empty() {
-                return ().into_any();
+        {move || match step.get() {
+            None => view! {
+                <p>"One kind of thing at a time. Stop whenever you like."</p>
+                <button class="primary wide" on:click=move |_| { done.set(Vec::new()); step.set(Some(0)); }>"Start the reset"</button>
+                <Photo label="Add a photo (optional)" id="before" photo=before/>
+                <small>"Checked on this device, never uploaded. The first photo downloads about 160 MB."</small>
+                <p role="status">{move || status.get()}</p>
+            }.into_any(),
+            Some(i) if i < PASSES.len() => {
+                let (kind, name, text) = PASSES[i];
+                view! {
+                    <div class="focus">
+                        <p class="muted">{format!("{} of {}", i + 1, PASSES.len())}</p>
+                        <h2>{name}</h2>
+                        <p class="big">{text}</p>
+                        {move || found.get().iter().find(|f| f.kind == kind).map(|f| view! {
+                            <p class="hint">{format!("In your photo, maybe: {}.", f.hint())}</p>
+                        })}
+                        <div class="row">
+                            <button class="primary" on:click=move |_| record(i, Some(true))>"Done"</button>
+                            <button on:click=move |_| record(i, None)>"None here"</button>
+                            <button on:click=move |_| record(i, Some(false))>"Skip"</button>
+                        </div>
+                        <button on:click=move |_| step.set(Some(PASSES.len()))>"Stop here"</button>
+                        <p role="status" class="muted">{move || busy.get().then(|| status.get())}</p>
+                    </div>
+                }.into_any()
             }
-            // With lots of help, show finished actions and the next one only.
-            let limit = if show_all.get() { list.len() } else {
-                list.iter().position(|a| !a.1).map_or(list.len(), |i| i + 1)
-            };
-            let hidden = list.len() - limit;
-            view! {
-                <section class="card">
-                    {list.into_iter().take(limit).enumerate().map(|(i, (text, done))| view! {
-                        <label class="check">
-                            <input type="checkbox" prop:checked=done
-                                on:change=move |ev| actions.update(|a| a[i].1 = event_target_checked(&ev))/>
-                            {text}
-                        </label>
-                    }).collect_view()}
-                    {(hidden > 0).then(|| view! { <button on:click=move |_| show_all.set(true)>"Show the whole list"</button> })}
+            Some(_) => view! {
+                <section class="card accent">
+                    <p class="big">{move || format!(
+                        "{} done. The room is better than it was.",
+                        done.with(|d| d.iter().filter(|x| x.1).count())
+                    )}</p>
+                    <Photo label="After photo (optional)" id="after" photo=after/>
+                    <div class="row">
+                        <button class="primary" on:click=save>"Save"</button>
+                        <button on:click=move |_| clear()>"Close without saving"</button>
+                    </div>
                 </section>
-                <Photo label="After photo (optional)" id="after" photo=after/>
-                <button class="primary" on:click=save>"Save this session"</button>
-            }.into_any()
+            }.into_any(),
         }}
         {move || (!before.get().is_empty() && !after.get().is_empty()).then(|| view! {
             <div class="compare">

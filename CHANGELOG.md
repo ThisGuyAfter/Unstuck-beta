@@ -1,5 +1,9 @@
 # Changelog
 
+- Every task now gets a plan without follow-up questions (action-type plans, then a general one).
+- Room Reset is one job at a time; photo findings are optional hints, no boxes.
+- Home offers tools for starting, choosing, overwhelm, avoidance, lateness, forgetting and switching.
+
 ## 0.4.0 (unreleased) — Rust core
 
 - New dependency-free Rust core and terminal harness.

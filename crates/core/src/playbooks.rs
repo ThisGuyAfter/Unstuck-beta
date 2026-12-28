@@ -20,7 +20,7 @@ pub(crate) struct Playbook {
     pub phases: &'static [Phase],
 }
 
-const fn p(
+pub(crate) const fn p(
     group: &'static str,
     some: &'static str,
     minutes: u32,

@@ -30,8 +30,8 @@ export function localDay() {
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 }
 export function nowMs() { return Date.now(); }
-export function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -89,7 +89,7 @@ extern "C" {
     pub fn local_day() -> f64;
     #[wasm_bindgen(js_name = nowMs)]
     pub fn now_ms() -> f64;
-    pub fn download(name: &str, text: &str);
+    pub fn download(name: &str, text: &str, mime: &str);
     #[wasm_bindgen(catch, js_name = readText)]
     pub async fn read_text(ev: JsValue) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(catch, js_name = readImage)]

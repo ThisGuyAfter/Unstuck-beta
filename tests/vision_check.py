@@ -17,17 +17,21 @@ with sync_playwright() as p:
     page.locator("nav button", has_text="Room").click()
     for photo in photos:
         page.set_input_files("#before", photo)
-        page.get_by_role("button", name="Find things in this photo").click()
         try:
             page.wait_for_function(
-                "() => /what it looks like|could not/.test(document.querySelector('[role=status]:not(.toast)').textContent)",
+                "() => /Photo checked|could not be checked/.test(document.querySelector('p[role=status]').textContent)",
                 timeout=420_000,
             )
         except Exception as e:
             lines.append(f"timed out: {e}")
         status = page.locator("p[role=status]").inner_text()
-        found = page.locator(".item .grow").all_inner_texts()
-        lines.append(f"{photo}: {status} | {found}")
+        page.get_by_role("button", name="Start the reset").click()
+        hints = []
+        while page.get_by_role("button", name="None here").count():
+            hints += page.locator(".hint").all_inner_texts()
+            page.get_by_role("button", name="None here").click()
+        page.get_by_role("button", name="Close without saving").click()
+        lines.append(f"{photo}: {status} | {hints}")
     # Raw scores for the app's own labels, to tune the cut-off.
     import base64, json, pathlib, re
     source = pathlib.Path("crates/core/src/vision.rs").read_text()
@@ -42,6 +46,6 @@ with sync_playwright() as p:
         top = [(d["label"], round(d["score"], 2)) for d in json.loads(raw)[:14]]
         lines.append(f"raw {photo} ({len(labels)} labels): {top}")
 server.shutdown()
-failed = not any("| ['" in x for x in lines)
+failed = not any("In your photo" in x for x in lines)
 print("::warning title=vision::" + "%0A".join(x.replace("%", "%25").replace("\n", " ") for x in lines))
 sys.exit(1 if failed else 0)

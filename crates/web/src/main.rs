@@ -2,6 +2,7 @@ mod focus_view;
 mod plan_view;
 mod platform;
 mod room_view;
+mod stuck_view;
 mod tasks_view;
 mod views;
 
@@ -35,6 +36,7 @@ pub enum Screen {
     Plan { plan: Plan, task: Option<u64> },
     Ask { original: String },
     Focus(FocusSpec),
+    Stuck(stuck_view::Barrier),
 }
 
 #[derive(Clone, Copy)]
@@ -163,6 +165,7 @@ fn Shell() -> impl IntoView {
                 Screen::Plan { plan, task } => view! { <plan_view::PlanScreen plan task/> }.into_any(),
                 Screen::Ask { original } => view! { <plan_view::AskScreen original/> }.into_any(),
                 Screen::Focus(spec) => view! { <focus_view::FocusScreen spec/> }.into_any(),
+                Screen::Stuck(barrier) => view! { <stuck_view::StuckScreen barrier/> }.into_any(),
             }}
         </main>
         <div class="toast" role="status" class:show=move || !app.message.get().is_empty()

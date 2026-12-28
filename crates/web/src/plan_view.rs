@@ -26,6 +26,7 @@ pub fn PlanScreen(plan: Plan, task: Option<u64>) -> impl IntoView {
     let all = RwSignal::new(support != unstuck_core::model::SupportLevel::Lots);
     let again = original.clone();
     let parts = plan.kind == "your-parts";
+    let general = plan.kind == "general";
 
     let save = {
         let original = original.clone();
@@ -66,6 +67,14 @@ pub fn PlanScreen(plan: Plan, task: Option<u64>) -> impl IntoView {
                     }
                 }).collect_view()}
             </div>
+        })}
+        {general.then(|| {
+            let task_name = original.clone();
+            view! {
+                <p class="muted">"This is a general starter plan. "
+                    <button on:click=move |_| app.show(Screen::Ask { original: task_name.clone() })>"List its parts instead"</button>
+                </p>
+            }
         })}
         <ol class="steps">
             {move || {
@@ -113,7 +122,7 @@ pub fn AskScreen(original: String) -> impl IntoView {
     view! {
         <button on:click=move |_| app.show(Screen::None)>"\u{2190} Back"</button>
         <h1>{title}</h1>
-        <label for="parts">"I have no built-in plan for this one. What are its parts? One per line."</label>
+        <label for="parts">"What are its parts? One per line."</label>
         <textarea id="parts" rows="5" on:input=move |ev| parts.set(event_target_value(&ev))></textarea>
         <button class="primary" on:click=build>"Build my plan"</button>
     }

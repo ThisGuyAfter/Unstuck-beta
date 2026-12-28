@@ -1,6 +1,7 @@
 //! Turns a task sentence and a support level into steps.
 
-use crate::intent::Intent;
+use crate::everyday::{EVERYDAY, GENERAL};
+use crate::intent::{tokenize, Intent};
 use crate::model::SupportLevel;
 use crate::playbooks::{Phase, Playbook, PLAYBOOKS};
 
@@ -29,17 +30,55 @@ impl Plan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
     Planned(Plan),
-    /// No bundled knowledge fits. We ask instead of inventing filler.
+    /// There is nothing to plan (empty input).
     NeedsDetail {
         original: String,
         question: String,
     },
 }
 
-fn find(intent: &Intent) -> Option<&'static Playbook> {
-    PLAYBOOKS
+const DETERMINERS: &[&str] = &["the", "a", "an", "my", "our", "some", "up", "out"];
+
+/// The person's sentence without its leading verb: "Fix the sink" -> "the sink".
+fn object(task: &str, verb_words: usize) -> String {
+    let words: Vec<&str> = task.split_whitespace().collect();
+    let mut rest = words.get(verb_words..).unwrap_or(&[]);
+    while rest
+        .first()
+        .is_some_and(|w| ["up", "out", "for", "to"].contains(w))
+    {
+        rest = &rest[1..];
+    }
+    if rest.is_empty() || rest.iter().all(|w| DETERMINERS.contains(w)) {
+        task.to_string()
+    } else {
+        rest.join(" ")
+    }
+}
+
+/// A specific playbook, else the kind of action, else the general one.
+fn find(intent: &Intent) -> (&'static Playbook, String) {
+    let task = intent.task.as_str();
+    if let Some(book) = PLAYBOOKS
         .iter()
         .find(|b| intent.has_any(b.verbs) && (b.objects.is_empty() || intent.has_any(b.objects)))
+    {
+        return (book, task.to_string());
+    }
+    let starts = |verb: &str| {
+        let v = tokenize(verb);
+        intent.words.starts_with(&v).then_some(v.len())
+    };
+    for book in EVERYDAY {
+        if let Some(n) = book.verbs.iter().find_map(|v| starts(v)) {
+            return (book, object(task, n));
+        }
+    }
+    // A bare noun such as "taxes" or "dentist".
+    match EVERYDAY.iter().find(|b| intent.has_any(b.objects)) {
+        Some(book) => (book, task.to_string()),
+        None => (&GENERAL, task.to_string()),
+    }
 }
 
 fn step(text: &str, minutes: u32) -> PlanStep {
@@ -92,21 +131,19 @@ fn render(phases: &[Phase], support: SupportLevel) -> Vec<PlanStep> {
 
 pub fn plan(input: &str, support: SupportLevel) -> Outcome {
     let intent = Intent::parse(input);
-    let Some(book) = find(&intent) else {
-        let question = if intent.words.len() < 2 {
-            "What would you like to do with it?".to_string()
-        } else {
-            format!(
-                "What are the parts of \u{201c}{}\u{201d}? A few words for each is enough.",
-                intent.task
-            )
-        };
+    if intent.words.is_empty() {
         return Outcome::NeedsDetail {
             original: intent.original,
-            question,
+            question: "What is the task?".to_string(),
         };
-    };
+    }
+    let (book, x) = find(&intent);
     let mut steps = render(book.phases, support);
+    let fill = |text: &mut String| *text = text.replace("{x}", &x).replace("{t}", &intent.task);
+    for s in &mut steps {
+        fill(&mut s.text);
+        s.details.iter_mut().for_each(fill);
+    }
     for extra in &intent.extras {
         steps.push(step(
             &format!("Also handle {extra}, which you mentioned."),

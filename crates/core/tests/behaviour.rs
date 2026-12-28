@@ -80,32 +80,39 @@ fn support_changes_granularity_without_dropping_work() {
 }
 
 #[test]
-fn beta_mistakes_do_not_return() {
-    assert!(matches!(
-        planner::plan("Paint the bathroom", SupportLevel::Some),
-        Outcome::NeedsDetail { .. }
-    ));
-    assert!(matches!(
-        planner::plan("Buy a desk lamp", SupportLevel::Some),
-        Outcome::NeedsDetail { .. }
-    ));
-    assert!(matches!(
-        planner::plan("closet", SupportLevel::Some),
-        Outcome::NeedsDetail { .. }
-    ));
-    for task in [
-        "Pack a lunch",
-        "Unpack the kitchen boxes",
-        "Clean the shower",
+fn every_task_gets_a_plan_of_the_right_kind() {
+    for (task, kind) in [
+        ("Paint the bathroom", "general"),
+        ("Pack a lunch", "cooking"),
+        ("Buy a desk lamp", "shopping"),
+        ("Clean the shower", "cleaning"),
+        ("Unpack the kitchen boxes", "general"),
+        ("closet", "general"),
+        ("taxes", "forms"),
+        ("dentist", "appointment"),
+        ("Fix the leaky sink", "fixing"),
+        ("Text mom about Sunday", "message"),
+        ("I need to make dinner", "cooking"),
+        ("Cancel my gym membership", "cancel-return"),
+        ("Find my keys", "finding"),
+        ("Vacuum", "cleaning"),
+        ("asdf", "general"),
     ] {
-        assert!(
-            matches!(
-                planner::plan(task, SupportLevel::Some),
-                Outcome::NeedsDetail { .. }
-            ),
-            "{task}"
-        );
+        for level in LEVELS {
+            let p = planned(task, level);
+            assert_eq!(p.kind, kind, "{task}");
+            for s in &p.steps {
+                let all = format!("{} {}", s.text, s.details.join(" "));
+                assert!(!all.contains('{'), "{all}");
+            }
+        }
     }
+    let p = planned("Fix the leaky sink", SupportLevel::Some);
+    assert!(p.steps[0].text.contains("the leaky sink"));
+    assert!(matches!(
+        planner::plan("  ", SupportLevel::Some),
+        Outcome::NeedsDetail { .. }
+    ));
     let laundry = planned("Do the laundry", SupportLevel::Little);
     assert!(laundry
         .steps

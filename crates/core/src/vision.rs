@@ -128,6 +128,7 @@ pub fn findings(detections: &[Detection]) -> Vec<Finding> {
     good.sort_by(|a, b| b.score.total_cmp(&a.score));
     let furniture: Vec<(&str, &Detection)> = good
         .iter()
+        .filter(|d| d.score >= 0.25)
         .filter_map(|d| FURNITURE.iter().find(|f| f.0 == d.label).map(|f| (f.1, *d)))
         .collect();
     let pets: Vec<&Detection> = good
@@ -197,6 +198,11 @@ fn list(words: &[String]) -> String {
 }
 
 impl Finding {
+    /// Short form for a hint, such as "cushions on or by the sofa".
+    pub fn hint(&self) -> String {
+        format!("{} {}", list(&self.names), list(&self.places))
+    }
+
     pub fn action(&self) -> String {
         let what = list(&self.names);
         let at = list(&self.places);

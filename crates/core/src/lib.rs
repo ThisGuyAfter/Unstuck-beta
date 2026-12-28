@@ -6,6 +6,7 @@
 pub mod ai;
 pub mod braindump;
 pub mod date;
+mod everyday;
 pub mod focus;
 pub mod intent;
 pub mod json;
@@ -15,4 +16,5 @@ mod playbooks;
 pub mod relevance;
 pub mod room;
 pub mod store;
+pub mod stuck;
 pub mod vision;

@@ -61,6 +61,40 @@ const ALL: &[(Seen, &str, &str, u32)] = &[
     (Seen::Surface, "Reset", "Clear and wipe one surface.", 6),
 ];
 
+/// The order of a reset. Photo findings only add detail to these.
+pub const PASSES: [(Seen, &str, &str); 6] = [
+    (
+        Seen::Rubbish,
+        "Rubbish",
+        "Grab a bag. Bin anything that is obviously rubbish.",
+    ),
+    (
+        Seen::Dishes,
+        "Dishes",
+        "Carry cups and dishes to the kitchen. No washing yet.",
+    ),
+    (
+        Seen::Clothes,
+        "Clothes and shoes",
+        "Clothes to the hamper or one chair. Shoes by the door.",
+    ),
+    (
+        Seen::OutOfPlace,
+        "Strays",
+        "Put things that live somewhere else into one basket or pile.",
+    ),
+    (
+        Seen::Bedding,
+        "Soft things",
+        "Fold the blankets and straighten the cushions.",
+    ),
+    (
+        Seen::Surface,
+        "One surface",
+        "Clear just one table or counter.",
+    ),
+];
+
 /// With lots of help only the first action is offered at a time.
 pub fn plan(observed: &[Seen], support: SupportLevel) -> (Vec<RoomAction>, usize) {
     let actions: Vec<RoomAction> = ALL

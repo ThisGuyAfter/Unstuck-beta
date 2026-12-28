@@ -1,3 +1,4 @@
+use crate::stuck_view::BARRIERS;
 use crate::{platform, today, App, FocusSpec, Screen};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -54,7 +55,12 @@ pub fn Home() -> impl IntoView {
     };
 
     view! {
-        <h1>"What would help right now?"</h1>
+        <h1>"What's in the way?"</h1>
+        <div class="barriers">
+            {BARRIERS.into_iter().map(|(barrier, name)| view! {
+                <button on:click=move |_| app.show(Screen::Stuck(barrier))>{name}</button>
+            }).collect_view()}
+        </div>
         <section class="card">
             <label for="dump">"Get it out of your head"</label>
             <textarea id="dump" rows="3" placeholder="One thought per line. No sorting needed."
@@ -242,7 +248,7 @@ pub fn More() -> impl IntoView {
         <h2>"Your data"</h2>
         <section class="card">
             <p class="muted">"Everything stays on this device. Room photos are not part of the backup file."</p>
-            <button on:click=move |_| platform::download("unstuck-backup.json", &app.data.with_untracked(store::export))>"Export backup"</button>
+            <button on:click=move |_| platform::download("unstuck-backup.json", &app.data.with_untracked(store::export), "application/json")>"Export backup"</button>
             <label for="import">"Import a backup (replaces your tasks and routines)"</label>
             <input id="import" type="file" accept="application/json" on:change=move |ev| {
                 spawn_local(async move {
