@@ -85,6 +85,31 @@ pub fn Home() -> impl IntoView {
             </label>
         </section>
 
+        <h2>"Today"</h2>
+        {move || app.data.with(|d| {
+            let now = today();
+            let done = d.tasks.iter().filter(|t| t.completed == Some(now)).count();
+            let due: Vec<_> = d.tasks.iter()
+                .filter(|t| t.completed.is_none() && t.due.is_some_and(|x| x <= now))
+                .map(|t| (t.id, t.title.clone()))
+                .collect();
+            let note = match (due.len(), done) {
+                (0, 0) => "Nothing is due today.".to_string(),
+                (0, n) => format!("Nothing else is due. {n} done today."),
+                (w, n) => format!("{w} waiting, {n} done today."),
+            };
+            view! {
+                <p class="muted">{note}</p>
+                {due.into_iter().take(5).map(|(id, title)| view! {
+                    <div class="item">
+                        <input type="checkbox" aria-label=format!("Complete {title}")
+                            on:change=move |_| app.data.update(|d| { let _ = d.complete(id, today()); })/>
+                        <div class="grow">{title.clone()}</div>
+                    </div>
+                }).collect_view()}
+            }
+        })}
+
         <h2>"How much help?"</h2>
         <SupportPicker/>
     }
@@ -202,7 +227,7 @@ pub fn More() -> impl IntoView {
         <h1>"Progress"</h1>
         {move || {
             let (mut done, recent, runs) = stats();
-            done.sort_by(|a, b| b.0.cmp(&a.0));
+            done.sort_by_key(|x| std::cmp::Reverse(x.0));
             view! {
                 <div class="stats">
                     <div><b>{recent}</b><small>"tasks, last 7 days"</small></div>

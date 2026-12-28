@@ -100,15 +100,27 @@ fn Photo(label: &'static str, id: &'static str, photo: RwSignal<String>) -> impl
     }
 }
 
+/// The session in progress. It lives in `App`, so changing tabs keeps it.
+#[derive(Clone, Copy, Default)]
+pub struct Draft {
+    before: RwSignal<String>,
+    after: RwSignal<String>,
+    seen: RwSignal<Vec<Seen>>,
+    actions: RwSignal<Vec<(String, bool)>>,
+    show_all: RwSignal<bool>,
+}
+
 #[component]
 pub fn Room() -> impl IntoView {
     let app = expect_context::<App>();
-    let before = RwSignal::new(String::new());
-    let after = RwSignal::new(String::new());
-    let seen = RwSignal::new(Vec::<Seen>::new());
-    let actions = RwSignal::new(Vec::<(String, bool)>::new());
+    let Draft {
+        before,
+        after,
+        seen,
+        actions,
+        show_all,
+    } = app.room;
     let history = RwSignal::new(None::<Vec<Session>>);
-    let show_all = RwSignal::new(false);
 
     spawn_local(async move {
         match platform::idb_get("rooms").await {

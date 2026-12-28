@@ -43,6 +43,7 @@ pub struct App {
     pub tab: RwSignal<Tab>,
     pub screen: RwSignal<Screen>,
     pub message: RwSignal<String>,
+    pub room: room_view::Draft,
 }
 
 pub fn today() -> Date {
@@ -78,6 +79,7 @@ fn Root() -> impl IntoView {
         tab: RwSignal::new(Tab::Home),
         screen: RwSignal::new(Screen::None),
         message: RwSignal::new(String::new()),
+        room: room_view::Draft::default(),
     };
     provide_context(app);
     // None while loading; Some(Err) means saved data must not be overwritten.
