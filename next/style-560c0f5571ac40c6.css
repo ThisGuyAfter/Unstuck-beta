@@ -39,3 +39,11 @@ nav button.active{color:var(--cyan);box-shadow:none}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:30rem;margin:auto;background:#252d4a;border:1px solid var(--cyan);border-radius:12px;padding:10px 14px;display:none}
 .toast.show{display:block}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.marked{position:relative;width:fit-content;max-width:100%;margin:10px auto}
+.marked img{display:block;max-width:100%;border-radius:10px}
+.marked span{position:absolute;border:2px solid var(--cyan);border-radius:6px}
+.marked span b{position:absolute;top:0;left:0;background:var(--cyan);color:#0a0e1c;font-size:.75rem;padding:0 5px;border-radius:3px}
+button:disabled{opacity:.6}
+/* Keeps scrolled text from showing behind the phone status bar. */
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top);background:var(--bg);z-index:10}
+nav{background:var(--bg);z-index:5}
