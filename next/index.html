@@ -7,14 +7,14 @@
 <title>Unstuck</title>
 
 <script type="module">
-import init, * as bindings from './unstuck-web-bb79f23dc8b49c27.js';
+import init, * as bindings from './unstuck-web-01d061644b5070bb.js';
 
 window.wasmBindings = bindings;
 
 let wasm;
 try {
 
-    wasm = await init({ module_or_path: './unstuck-web-936cd8c30fe97aba_bg.wasm' });
+    wasm = await init({ module_or_path: './unstuck-web-7748aac92163781c_bg.wasm' });
 } catch (error) {
     dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
     throw error;
@@ -24,13 +24,13 @@ try {
 dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
 </script>
-<link rel="stylesheet" href="./style-560c0f5571ac40c6.css" integrity="sha384-N0kxVzw4kg81b6fCn5AnuAdqhF1dx3pZXxLhW/hH5JQagun0VSRWldPcPCrE+g42"/>
+<link rel="stylesheet" href="./style-409e6ec952542c5b.css" integrity="sha384-GFAahH8jxNEP+Js0Ljy7EvWid9KVyRiTIJcdjiAp667EznOkiQESxQ3APr6DIE5/"/>
 
 
 
 
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="modulepreload" href="./unstuck-web-bb79f23dc8b49c27.js" crossorigin="anonymous" integrity="sha384-/NXINUj8Vdmz8vUBIW1+fV1snh/We1MQjzrFAdwcEjKt2EfistWvWjxyXb95zC/l"><link rel="modulepreload" href="./snippets/unstuck-web-9c2bb9eac0218b06/inline0.js" crossorigin="anonymous" integrity="sha384-bwKIBIMDic9ibUFLXVcMjp0oAI6i8aiSvCGYD1b8c4MlZb2Km918MUUg9tPXVHhW"><link rel="preload" href="./unstuck-web-936cd8c30fe97aba_bg.wasm" crossorigin="anonymous" integrity="sha384-xXWi66J8FMKYRsUN+t1zbDXhobnmL5BE5o4CszZATpFlC2OvYEjru5UNxOo3oF0P" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./unstuck-web-01d061644b5070bb.js" crossorigin="anonymous" integrity="sha384-9/2RN1inAc/VkODOUXZ3LJ2EOdAjKpi9cWV/34jTm4KP7zm7WZdPh6PNbB/ll3Lf"><link rel="modulepreload" href="./snippets/unstuck-web-9c2bb9eac0218b06/inline0.js" crossorigin="anonymous" integrity="sha384-WA8Z0SJx1wP7pnTm/xOTzUZD/NHNk1oXJ8eNyU0ZvlvQJ67WKL+bmn42f6boXbH2"><link rel="preload" href="./unstuck-web-7748aac92163781c_bg.wasm" crossorigin="anonymous" integrity="sha384-STakYGw4Zlm3uWJtt0V8hvJ+Zk8sJmHYj+ZFvlaBTTd7HnFptTlTOCFnaqVxMkob" as="fetch" type="application/wasm"></head>
 <body><noscript>Unstuck needs JavaScript and WebAssembly.</noscript></body>
 </html>

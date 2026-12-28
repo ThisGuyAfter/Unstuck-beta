@@ -1,6 +1,6 @@
 // CACHE and FILES are filled in by the build. Network first, cache when offline.
-const CACHE = 'unstuck-rs-d9fcef26';
-const FILES = ['./','./ai-worker.js','./icon.svg','./index.html','./manifest.webmanifest','./snippets/unstuck-web-9c2bb9eac0218b06/inline0.js','./style-560c0f5571ac40c6.css','./unstuck-web-936cd8c30fe97aba_bg.wasm','./unstuck-web-bb79f23dc8b49c27.js'];
+const CACHE = 'unstuck-rs-a087f5ef';
+const FILES = ['./','./ai-worker.js','./icon.svg','./index.html','./manifest.webmanifest','./snippets/unstuck-web-9c2bb9eac0218b06/inline0.js','./style-409e6ec952542c5b.css','./unstuck-web-01d061644b5070bb.js','./unstuck-web-7748aac92163781c_bg.wasm'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(keys => Promise.all(keys.filter(k => k.startsWith('unstuck-rs-') && k !== CACHE).map(k => caches.delete(k))))
