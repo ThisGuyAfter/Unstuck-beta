@@ -27,12 +27,14 @@ H = functools.partial(http.server.SimpleHTTPRequestHandler, directory="spike")
 s = http.server.ThreadingHTTPServer(("127.0.0.1", 8768), H)
 threading.Thread(target=s.serve_forever, daemon=True).start()
 photos = messy()
-questions = ["This room is messy. List the items lying around that should be picked up or put away.",
-             "Is there any rubbish, dirty dishes or loose clothing in this picture? Say which and where."]
+questions = ["What objects are on the floor? Answer with a short list.",
+             "What objects are on the tables and desks? Answer with a short list.",
+             "What objects are on the sofa, chairs or bed? Answer with a short list.",
+             "List the small loose items you can see."]
 with sync_playwright() as p:
     page = p.chromium.launch().new_page()
     page.goto("http://127.0.0.1:8768/")
-    for kind in ["tiles", "HuggingFaceTB/SmolVLM-256M-Instruct", "HuggingFaceTB/SmolVLM-500M-Instruct"]:
+    for kind in ["HuggingFaceTB/SmolVLM-500M-Instruct"]:
         lines = []
         for title, url in photos:
             r = page.evaluate("""([image, kind, questions]) => new Promise(ok => {
