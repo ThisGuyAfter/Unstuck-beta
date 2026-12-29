@@ -9,7 +9,10 @@ def get(url):
 def messy():
     q = urllib.parse.urlencode({"action": "query", "format": "json", "generator": "search", "gsrsearch": "messy room",
                                 "gsrnamespace": 6, "gsrlimit": 25, "prop": "imageinfo", "iiprop": "url", "iiurlwidth": 1024})
-    reply = json.loads(get("https://commons.wikimedia.org/w/api.php?" + q))
+    for attempt in range(8):
+        reply = json.loads(get("https://commons.wikimedia.org/w/api.php?" + q))
+        if "query" in reply: break
+        __import__("time").sleep(20)
     if "query" not in reply: raise SystemExit("commons said: " + json.dumps(reply)[:600])
     pages = reply["query"]["pages"]
     out = []
