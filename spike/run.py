@@ -7,8 +7,8 @@ def get(url):
     return urllib.request.urlopen(req, timeout=60).read()
 
 def messy():
-    q = urllib.parse.urlencode({"action": "query", "format": "json", "generator": "search", "gsrsearch": "messy room clutter filetype:bitmap",
-                                "gsrnamespace": 6, "gsrlimit": 12, "prop": "imageinfo", "iiprop": "url", "iiurlwidth": 1024})
+    q = urllib.parse.urlencode({"action": "query", "format": "json", "generator": "search", "gsrsearch": "messy room",
+                                "gsrnamespace": 6, "gsrlimit": 25, "prop": "imageinfo", "iiprop": "url", "iiurlwidth": 1024})
     pages = json.loads(get("https://commons.wikimedia.org/w/api.php?" + q))["query"]["pages"]
     out = []
     for p in sorted(pages.values(), key=lambda p: p["index"]):
