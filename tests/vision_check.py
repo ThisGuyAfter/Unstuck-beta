@@ -16,6 +16,9 @@ with sync_playwright() as p:
     page.goto("http://127.0.0.1:8767/")
     page.locator("nav button", has_text="Room").click()
     for photo in photos:
+        if page.get_by_role("button", name="Start over").count():
+            page.get_by_role("button", name="Start over").click()
+            page.wait_for_function("() => document.querySelector('p[role=status]').textContent === ''")
         page.set_input_files("#before", photo)
         try:
             page.wait_for_function(

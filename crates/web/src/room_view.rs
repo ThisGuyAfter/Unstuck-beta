@@ -131,7 +131,9 @@ impl Draft {
             self.busy.set(false);
             // The photo changed while the model was working.
             if self.before.get_untracked() != photo {
+                // Check the new one instead.
                 self.status.set(String::new());
+                self.look(app, false);
                 return;
             }
             let answer = result.ok().and_then(|v| v.as_string());
@@ -208,8 +210,11 @@ pub fn Room() -> impl IntoView {
         busy,
     } = draft;
     let history = RwSignal::new(None::<Vec<Session>>);
-    let crashed = platform::flagged();
-    platform::set_flag(busy.get_untracked() && crashed);
+    // A flag left behind with nothing running means the page died mid-check.
+    let crashed = platform::flagged() && !busy.get_untracked();
+    if crashed {
+        platform::set_flag(false);
+    }
 
     spawn_local(async move {
         match platform::idb_get("rooms").await {
