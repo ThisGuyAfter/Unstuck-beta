@@ -26,8 +26,8 @@ export function localDay() {
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 }
 export function nowMs() { return Date.now(); }
-export function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -64,8 +64,14 @@ export function analyzePhoto(image, labels, onProgress) {
       else end(ok, data.result);
     };
     w.onerror = () => end(no, 'The vision model could not start.');
-    w.postMessage({ image, labels: labels.split('|') });
+    w.postMessage({ image, labels: labels ? labels.split('|') : null });
   });
+}
+export function setFlag(on) {
+  try { on ? localStorage.setItem('unstuck.deep', '1') : localStorage.removeItem('unstuck.deep'); } catch {}
+}
+export function flagged() {
+  try { return localStorage.getItem('unstuck.deep') === '1'; } catch { return false; }
 }
 export function ask(message) { return window.confirm(message); }
 export function toTop() { window.scrollTo(0, 0); }
