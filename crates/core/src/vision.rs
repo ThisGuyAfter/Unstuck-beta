@@ -219,3 +219,67 @@ impl Finding {
         }
     }
 }
+
+/// Loose things a free-text model answer may name. Anything else, such as
+/// furniture, is ignored.
+const WORDS: &[(&str, Seen)] = &[
+    ("trash", Seen::Rubbish),
+    ("rubbish", Seen::Rubbish),
+    ("garbage", Seen::Rubbish),
+    ("wrapper", Seen::Rubbish),
+    ("cup", Seen::Dishes),
+    ("mug", Seen::Dishes),
+    ("plate", Seen::Dishes),
+    ("bowl", Seen::Dishes),
+    ("bottle", Seen::Dishes),
+    ("dish", Seen::Dishes),
+    ("cans", Seen::Dishes),
+    ("clothes", Seen::Clothes),
+    ("clothing", Seen::Clothes),
+    ("shirt", Seen::Clothes),
+    ("shoe", Seen::Clothes),
+    ("sock", Seen::Clothes),
+    ("jacket", Seen::Clothes),
+    ("coat", Seen::Clothes),
+    ("towel", Seen::Clothes),
+    ("paper", Seen::OutOfPlace),
+    ("book", Seen::OutOfPlace),
+    ("magazine", Seen::OutOfPlace),
+    ("mail", Seen::OutOfPlace),
+    ("box", Seen::OutOfPlace),
+    ("bag", Seen::OutOfPlace),
+    ("backpack", Seen::OutOfPlace),
+    ("suitcase", Seen::OutOfPlace),
+    ("toy", Seen::OutOfPlace),
+    ("cable", Seen::OutOfPlace),
+    ("cord", Seen::OutOfPlace),
+    ("guitar", Seen::OutOfPlace),
+    ("remote", Seen::OutOfPlace),
+    ("headphones", Seen::OutOfPlace),
+    ("blanket", Seen::Bedding),
+    ("pillow", Seen::Bedding),
+    ("cushion", Seen::Bedding),
+];
+
+/// Picks known loose items out of an answer, as one hint per kind.
+pub fn answer_hints(answer: &str) -> Vec<(Seen, String)> {
+    let mut found: Vec<(Seen, Vec<&str>)> = Vec::new();
+    for token in crate::intent::tokenize(answer) {
+        let singular = [token.strip_suffix("es"), token.strip_suffix('s')];
+        let Some(&(word, kind)) = WORDS
+            .iter()
+            .find(|w| w.0 == token || singular.contains(&Some(w.0)))
+        else {
+            continue;
+        };
+        match found.iter_mut().find(|f| f.0 == kind) {
+            Some(f) if !f.1.contains(&word) => f.1.push(word),
+            Some(_) => {}
+            None => found.push((kind, vec![word])),
+        }
+    }
+    found
+        .into_iter()
+        .map(|(kind, words)| (kind, words.join(", ")))
+        .collect()
+}

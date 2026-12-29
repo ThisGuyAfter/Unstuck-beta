@@ -25,13 +25,18 @@ with sync_playwright() as p:
         except Exception as e:
             lines.append(f"timed out: {e}")
         status = page.locator("p[role=status]").inner_text()
-        page.get_by_role("button", name="Start the reset").click()
-        hints = []
-        while page.get_by_role("button", name="None here").count():
-            hints += page.locator(".hint").all_inner_texts()
-            page.get_by_role("button", name="None here").click()
-        page.get_by_role("button", name="Close without saving").click()
-        lines.append(f"{photo}: {status} | {hints}")
+        hints = page.locator(".plan .hint").all_inner_texts()
+        lines.append(f"{photo}: {status} jobs={page.locator('.plan li').count()} | {hints}")
+    # The bigger model must at least load and answer.
+    page.get_by_role("button", name="Look harder").click()
+    try:
+        page.wait_for_function(
+            "() => /Photo checked|could not be checked/.test(document.querySelector('p[role=status]').textContent)",
+            timeout=600_000,
+        )
+    except Exception as e:
+        lines.append(f"timed out: {e}")
+    lines.append(f"harder: {page.locator('p[role=status]').inner_text()} | {page.locator('.plan .hint').all_inner_texts()}")
     # Raw scores for the app's own labels, to tune the cut-off.
     import base64, json, pathlib, re
     source = pathlib.Path("crates/core/src/vision.rs").read_text()
@@ -46,6 +51,6 @@ with sync_playwright() as p:
         top = [(d["label"], round(d["score"], 2)) for d in json.loads(raw)[:14]]
         lines.append(f"raw {photo} ({len(labels)} labels): {top}")
 server.shutdown()
-failed = not any("In your photo" in x for x in lines)
+failed = not any("Noticed" in x for x in lines) or any("harder" in x and "could not be checked" in x for x in lines)
 print("::warning title=vision::" + "%0A".join(x.replace("%", "%25").replace("\n", " ") for x in lines))
 sys.exit(1 if failed else 0)

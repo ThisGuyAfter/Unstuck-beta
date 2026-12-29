@@ -50,3 +50,27 @@ fn reads_model_output() {
     assert!(parse("nope").is_err());
     assert!(labels().contains(&"a dog"));
 }
+
+#[test]
+fn answers_become_hints_and_furniture_is_ignored() {
+    let hints =
+        unstuck_core::vision::answer_hints("Desk, printer, chair, boxes, papers, shoes. A box.");
+    assert_eq!(
+        hints,
+        [
+            (Seen::OutOfPlace, "box, paper".to_string()),
+            (Seen::Clothes, "shoe".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn the_plan_keeps_every_job_and_puts_seen_ones_first() {
+    let plan = unstuck_core::room::jobs(&[(Seen::Bedding, "blanket".into())]);
+    assert_eq!(plan.len(), 6);
+    assert_eq!(
+        (plan[0].title.as_str(), plan[0].hint.as_str()),
+        ("Soft things", "blanket")
+    );
+    assert!(plan[1..].iter().all(|j| j.hint.is_empty()));
+}

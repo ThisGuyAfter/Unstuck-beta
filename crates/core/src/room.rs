@@ -113,3 +113,33 @@ pub fn plan(observed: &[Seen], support: SupportLevel) -> (Vec<RoomAction>, usize
     };
     (actions, visible)
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Job {
+    pub title: String,
+    pub text: String,
+    /// What the photo suggested, empty if nothing.
+    pub hint: String,
+}
+
+/// The whole plan. Jobs the photo has something to say about come first; the
+/// rest stay, because a model missing a thing does not mean it is not there.
+pub fn jobs(hints: &[(Seen, String)]) -> Vec<Job> {
+    let mut out: Vec<Job> = PASSES
+        .iter()
+        .map(|&(kind, title, text)| {
+            let hint: Vec<&str> = hints
+                .iter()
+                .filter(|h| h.0 == kind)
+                .map(|h| h.1.as_str())
+                .collect();
+            Job {
+                title: title.to_string(),
+                text: text.to_string(),
+                hint: hint.join("; "),
+            }
+        })
+        .collect();
+    out.sort_by_key(|j| j.hint.is_empty());
+    out
+}

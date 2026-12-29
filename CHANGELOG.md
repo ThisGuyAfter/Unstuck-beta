@@ -1,5 +1,8 @@
 # Changelog
 
+- Room Reset: photo, then the whole editable plan, then one job at a time.
+- Optional bigger vision model (SmolVLM-500M). In trials it mostly named furniture and could not place items reliably, so it only adds hints.
+
 - Every task now gets a plan without follow-up questions (action-type plans, then a general one).
 - Room Reset is one job at a time; photo findings are optional hints, no boxes.
 - Home offers tools for starting, choosing, overwhelm, avoidance, lateness, forgetting and switching.

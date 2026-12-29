@@ -68,8 +68,14 @@ export function analyzePhoto(image, labels, onProgress) {
       else end(ok, data.result);
     };
     w.onerror = () => end(no, 'The vision model could not start.');
-    w.postMessage({ image, labels: labels.split('|') });
+    w.postMessage({ image, labels: labels ? labels.split('|') : null });
   });
+}
+export function setFlag(on) {
+  try { on ? localStorage.setItem('unstuck.deep', '1') : localStorage.removeItem('unstuck.deep'); } catch {}
+}
+export function flagged() {
+  try { return localStorage.getItem('unstuck.deep') === '1'; } catch { return false; }
 }
 export function ask(message) { return window.confirm(message); }
 export function toTop() { window.scrollTo(0, 0); }
@@ -95,6 +101,9 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = readImage)]
     pub async fn read_image(ev: JsValue) -> Result<JsValue, JsValue>;
     pub fn ask(message: &str) -> bool;
+    #[wasm_bindgen(js_name = setFlag)]
+    pub fn set_flag(on: bool);
+    pub fn flagged() -> bool;
     #[wasm_bindgen(catch, js_name = analyzePhoto)]
     pub async fn analyze_photo(
         image: &str,
