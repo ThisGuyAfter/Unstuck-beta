@@ -10,7 +10,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          pip install -q playwright
+          pip install -q playwright pillow
           python -m playwright install --with-deps chromium > /dev/null
-          for n in 000000000632 000000000802; do curl -sSfL -o /tmp/$n.jpg http://images.cocodataset.org/val2017/$n.jpg; done
           python spike/run.py

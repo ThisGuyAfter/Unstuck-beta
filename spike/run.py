@@ -1,32 +1,44 @@
-import base64, functools, http.server, json, threading
+import base64, functools, http.server, io, json, threading, urllib.parse, urllib.request
+from PIL import Image
 from playwright.sync_api import sync_playwright
+
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "unstuck-test/1.0 (github actions)"})
+    return urllib.request.urlopen(req, timeout=60).read()
+
+def messy():
+    q = urllib.parse.urlencode({"action": "query", "format": "json", "generator": "search", "gsrsearch": "messy room clutter filetype:bitmap",
+                                "gsrnamespace": 6, "gsrlimit": 12, "prop": "imageinfo", "iiprop": "url", "iiurlwidth": 1024})
+    pages = json.loads(get("https://commons.wikimedia.org/w/api.php?" + q))["query"]["pages"]
+    out = []
+    for p in sorted(pages.values(), key=lambda p: p["index"]):
+        try:
+            im = Image.open(io.BytesIO(get(p["imageinfo"][0]["thumburl"]))).convert("RGB")
+        except Exception as e:
+            print("skip", e); continue
+        buf = io.BytesIO(); im.save(buf, "JPEG")
+        out.append((p["title"], "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()))
+        if len(out) == 3: break
+    return out
+
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory="spike")
 s = http.server.ThreadingHTTPServer(("127.0.0.1", 8768), H)
 threading.Thread(target=s.serve_forever, daemon=True).start()
-variants = {
-    "q4-mix": {"embed_tokens": "fp16", "vision_encoder": "fp16", "encoder_model": "q4", "decoder_model_merged": "q4"},
-    "q8": "q8",
-}
+photos = messy()
+questions = ["This room is messy. List the items lying around that should be picked up or put away.",
+             "Is there any rubbish, dirty dishes or loose clothing in this picture? Say which and where."]
 with sync_playwright() as p:
     page = p.chromium.launch().new_page()
     page.goto("http://127.0.0.1:8768/")
-    for name, dtype in variants.items():
+    for kind in ["tiles", "HuggingFaceTB/SmolVLM-256M-Instruct", "HuggingFaceTB/SmolVLM-500M-Instruct"]:
         lines = []
-        for n in ["000000000632", "000000000802"]:
-            url = "data:image/jpeg;base64," + base64.b64encode(open(f"/tmp/{n}.jpg", "rb").read()).decode()
-            r = page.evaluate("""([image, dtype]) => new Promise(ok => {
+        for title, url in photos:
+            r = page.evaluate("""([image, kind, questions]) => new Promise(ok => {
                 const w = new Worker('./worker.js', { type: 'module' });
                 w.onmessage = ({ data }) => { w.terminate(); ok(data); };
                 setTimeout(() => ok({ error: 'timeout' }), 600000);
-                w.postMessage({ image, dtype });
-            })""", [url, dtype])
-            mb = {k: round(v / 1e6) for k, v in r.get("sizes", {}).items()}
-            lines.append(f"{n} MB={mb} total={sum(mb.values())}")
-            if "error" in r:
-                lines.append(r["error"][:300])
-                continue
-            o = r["out"]
-            lines.append(f"OD {o['<OD>'][1]}: {o['<OD>'][0]['labels']}")
-            lines.append(f"DENSE {o['<DENSE_REGION_CAPTION>'][1]}: {o['<DENSE_REGION_CAPTION>'][0]['labels']}")
-            lines.append(f"CAPTION: {o['<MORE_DETAILED_CAPTION>'][0][:400]}")
-        print(f"::warning title={name}::" + "%0A".join(x.replace("%", "%25").replace("\n", " ") for x in lines), flush=True)
+                w.postMessage({ image, kind, questions });
+            })""", [url, kind, questions])
+            mb = round(sum(r.get("sizes", {}).values()) / 1e6)
+            lines.append(f"{title} {mb}MB {r.get('seconds')}s: {r.get('error') or ' || '.join(r['out'])}"[:900])
+        print(f"::warning title={kind.split('/')[-1]}::" + "%0A".join(x.replace("%", "%25").replace("\n", " ") for x in lines), flush=True)
